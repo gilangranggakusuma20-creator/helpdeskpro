@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HelpdeskPro – IT Support Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090d16',
+            navy: {
+              950: '#0b101b',
+              900: '#0f1623',
+              800: '#151e2e',
+              700: '#1e293b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+
+    .view-animate {
+      animation: viewFade 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes viewFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      #sidebar, #topbar, .no-print, #toast-container { display: none !important; }
+      #main-shell { margin-left: 0 !important; padding: 0 !important; }
+      #print-banner { display: block !important; }
+      .print-surface {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+      }
+      table { width: 100% !important; border-collapse: collapse !important; }
+      th, td { border: 1px solid #94a3b8 !important; padding: 6px 8px !important; color: #0f172a !important; font-size: 11px !important; }
+      th { background: #f1f5f9 !important; }
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-200 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+  <!-- Fixed Left Sidebar -->
+  <aside id="sidebar" class="fixed top-0 left-0 z-40 h-screen w-64 bg-navy-900 border-r border-slate-800 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0">
+    <!-- Brand -->
+    <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800 shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-obsidian">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-bold text-white tracking-tight text-base block leading-none">Helpdesk<span class="text-cyan-400">Pro</span></span>
+          <span class="text-[11px] text-slate-400 font-medium">IT Service Management</span>
+        </div>
+      </div>
+      <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Role Switcher Banner inside Sidebar -->
+    <div class="px-3 pt-4 pb-2">
+      <div class="p-1 rounded-xl bg-obsidian border border-slate-800 grid grid-cols-2 gap-1 text-xs font-medium">
+        <button id="role-btn-tech" onclick="switchRoleMode('tech')" class="py-1.5 px-2 rounded-lg transition-all text-center">
+          Teknisi IT
+        </button>
+        <button id="role-btn-emp" onclick="switchRoleMode('employee')" class="py-1.5 px-2 rounded-lg transition-all text-center">
+          Karyawan
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 overflow-y-auto px-3 py-2 space-y-1">
+      <div class="px-3 pt-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Workspace Teknisi IT</div>
+
+      <button onclick="navigate('dashboard')" data-page="dashboard" class="nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          Dashboard Operasional
+        </span>
+      </button>
+
+      <button onclick="navigate('tickets')" data-page="tickets" class="nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          Antrean &amp; Penanganan
+        </span>
+        <span id="badge-active-tickets" class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">0</span>
+      </button>
+
+      <button onclick="navigate('devices')" data-page="devices" class="nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Perangkat &amp; Riwayat
+        </span>
+      </button>
+
+      <button onclick="navigate('reports')" data-page="reports" class="nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Laporan &amp; Evaluasi SLA
+        </span>
+      </button>
+
+      <div class="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Layanan Mandiri Karyawan</div>
+
+      <button onclick="navigate('portal')" data-page="portal" class="nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+          Portal Laporan Karyawan
+        </span>
+      </button>
+
+      <div class="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Konfigurasi</div>
+
+      <button onclick="navigate('settings')" data-page="settings" class="nav-link w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+          Pengaturan &amp; SLA
+        </span>
+      </button>
+    </nav>
+
+    <!-- Active Session Footer -->
+    <div class="p-4 border-t border-slate-800 bg-navy-950/70 shrink-0">
+      <div class="flex items-center gap-3">
+        <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-cyan-400 font-bold text-xs shrink-0">BS</div>
+        <div class="min-w-0 flex-1">
+          <p id="sidebar-user-name" class="text-xs font-semibold text-white truncate">Budi Santoso</p>
+          <p id="sidebar-user-role" class="text-[11px] text-slate-400 truncate">Lead IT Support</p>
+        </div>
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">ONLINE</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Shell -->
+  <div id="main-shell" class="lg:ml-64 min-h-screen flex flex-col">
+    <!-- Top Workspace Bar -->
+    <header id="topbar" class="sticky top-0 z-20 h-16 bg-obsidian/90 backdrop-blur-md border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl bg-navy-900 border border-slate-800 text-slate-300 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="min-w-0">
+          <h1 id="header-title" class="text-base sm:text-lg font-bold text-white truncate">Dashboard Operasional</h1>
+          <p id="header-subtitle" class="text-xs text-slate-400 hidden sm:block truncate">Pemantauan tiket gangguan, performa teknisi, dan kepatuhan SLA perusahaan</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <!-- Global Quick Search -->
+        <div class="relative hidden md:block w-56 xl:w-64">
+          <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="global-search-input" onkeyup="handleGlobalSearch(event)" placeholder="Cari ID Tiket / Aset..." class="w-full pl-9 pr-3 py-1.5 rounded-xl bg-navy-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <!-- Live Clock & SLA Pill -->
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-navy-900 border border-slate-800 text-xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="text-slate-400">SLA Desk:</span>
+          <span id="clock-display" class="font-mono text-slate-200 font-medium">--:--:--</span>
+        </div>
+
+        <!-- Quick Create Ticket CTA -->
+        <button onclick="openQuickTicketModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-obsidian font-semibold text-xs sm:text-sm transition-all shadow-md shadow-cyan-500/15 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span>Buat Tiket Baru</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Print-Only Corporate Letterhead -->
+    <div id="print-banner" class="hidden mb-6 border-b-2 border-slate-800 pb-4">
+      <div class="flex justify-between items-end">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">LAPORAN PENANGANAN &amp; EVALUASI SLA IT HELPDESK</h2>
+          <p id="print-org-name" class="text-sm text-slate-600 font-medium">PT Sinergi Nusantara Digital — Divisi IT Support &amp; Infrastructure</p>
+        </div>
+        <div class="text-right text-xs text-slate-600">
+          <p>Dokumen Audit Layanan IT</p>
+          <p id="print-timestamp"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Dynamic View Container -->
+    <main id="workspace-view" class="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto">
+      <!-- Views rendered dynamically -->
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== MODALS & SLIDE-OVERS ==================== -->
+
+  <!-- 1. Slide-Over Ticket Detail & Interactive Repair Timeline -->
+  <div id="ticket-detail-drawer" class="fixed inset-0 z-50 hidden justify-end bg-black/75 backdrop-blur-xs">
+    <div class="bg-navy-900 border-l border-slate-800 w-full max-w-2xl h-full flex flex-col shadow-2xl view-animate">
+      <!-- Drawer Header -->
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-4 bg-navy-950/60 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <span id="drawer-ticket-id" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 font-mono font-bold text-xs">HD-2026-0001</span>
+          <span id="drawer-ticket-status-badge"></span>
+          <span id="drawer-ticket-priority-badge"></span>
+        </div>
+        <button onclick="closeDrawer()" class="p-1.5 rounded-lg bg-navy-800 hover:bg-slate-700 text-slate-300 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Drawer Body (Scrollable) -->
+      <div id="drawer-body" class="flex-1 overflow-y-auto p-6 space-y-6">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Quick Create Ticket Modal -->
+  <div id="quick-ticket-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+    <div class="bg-navy-900 border border-slate-700/80 rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden view-animate">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-white text-base">Buat Tiket Laporan Kerusakan IT</h3>
+        <button onclick="closeModal('quick-ticket-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="quick-ticket-form" onsubmit="submitQuickTicket(event)" class="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Karyawan / Pelapor *</label>
+            <input type="text" id="qt-reporter" required placeholder="Contoh: Hendra Kusuma" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">NIK / ID Karyawan</label>
+            <input type="text" id="qt-nik" placeholder="Contoh: EMP-2041" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-cyan-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Departemen *</label>
+            <select id="qt-dept" required class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
+              <option value="Finance">Finance</option>
+              <option value="HRD">HRD</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Operasional">Operasional</option>
+              <option value="Gudang">Gudang</option>
+              <option value="Direksi">Direksi</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Lokasi / Meja *</label>
+            <input type="text" id="qt-location" required placeholder="Lt. 2 Meja B-04" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Kode Perangkat (Opsional)</label>
+            <input type="text" id="qt-asset" placeholder="PC-FIN-04" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-cyan-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Kategori Gangguan *</label>
+            <select id="qt-category" required class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
+              <option value="Jaringan / Wi-Fi">Jaringan / Wi-Fi</option>
+              <option value="Hardware / PC">Hardware / PC</option>
+              <option value="Printer / Scanner">Printer / Scanner</option>
+              <option value="Software / Email">Software / Email</option>
+              <option value="Akses / Akun">Akses / Akun</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Tingkat Urgensi / Prioritas *</label>
+            <select id="qt-priority" required class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
+              <option value="Low">Low (Tidak mendesak)</option>
+              <option value="Medium" selected>Medium (Bisa bekerja sebagian)</option>
+              <option value="High">High (Pekerjaan terhenti)</option>
+              <option value="Critical">Critical (Berdampak satu divisi/server)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Judul Keluhan *</label>
+          <input type="text" id="qt-title" required placeholder="Ringkasan singkat masalah yang dialami..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Deskripsi Detail Kerusakan *</label>
+          <textarea id="qt-desc" rows="3" required placeholder="Jelaskan kronologi, pesan error yang muncul, atau indikator lampu perangkat..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex justify-end gap-2.5">
+          <button type="button" onclick="closeModal('quick-ticket-modal')" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian text-xs font-semibold">Kirim Tiket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Device Add/Edit Modal -->
+  <div id="device-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+    <div class="bg-navy-900 border border-slate-700/80 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden view-animate">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="device-modal-title" class="font-bold text-white text-base">Tambah Perangkat IT</h3>
+        <button onclick="closeModal('device-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="device-form" onsubmit="saveDevice(event)" class="p-6 space-y-4">
+        <input type="hidden" id="dev-edit-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Kode Aset / Hostname *</label>
+            <input type="text" id="dev-code" required placeholder="Contoh: PC-FIN-05" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-cyan-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Kategori Perangkat *</label>
+            <select id="dev-type" required class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
+              <option value="PC Desktop">PC Desktop</option>
+              <option value="Laptop">Laptop</option>
+              <option value="Printer / Scanner">Printer / Scanner</option>
+              <option value="Network / Switch / AP">Network / Switch / AP</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Model &amp; Spesifikasi *</label>
+          <input type="text" id="dev-specs" required placeholder="Contoh: Dell OptiPlex 7010 • Core i7 • 16GB RAM • 512GB NVMe" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Pengguna / PIC *</label>
+            <input type="text" id="dev-owner" required placeholder="Contoh: Siti Aminah" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Departemen &amp; Lokasi *</label>
+            <input type="text" id="dev-location" required placeholder="Finance • Lt. 1" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Status Kesehatan Perangkat *</label>
+          <select id="dev-health" required class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
+            <option value="Normal">Normal / Prima</option>
+            <option value="Perlu Perhatian">Perlu Perhatian / Servis Berkala</option>
+            <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+          </select>
+        </div>
+        <div class="pt-3 border-t border-slate-800 flex justify-end gap-2.5">
+          <button type="button" onclick="closeModal('device-modal')" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian text-xs font-semibold">Simpan Perangkat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Device Repair History Modal -->
+  <div id="device-history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+    <div class="bg-navy-900 border border-slate-700/80 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden view-animate">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <span id="dh-code" class="text-xs font-mono font-bold text-cyan-400">PC-FIN-04</span>
+          <h3 id="dh-title" class="font-bold text-white text-base">Riwayat Servis &amp; Tiket Perangkat</h3>
+        </div>
+        <button onclick="closeModal('device-history-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="dh-body" class="p-6 max-h-[75vh] overflow-y-auto space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Custom Confirmation Dialog -->
+  <div id="confirm-dialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+    <div class="bg-navy-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl view-animate">
+      <h4 id="cd-title" class="font-bold text-white text-base mb-2">Konfirmasi</h4>
+      <p id="cd-msg" class="text-sm text-slate-300 mb-5">Lanjutkan tindakan ini?</p>
+      <div class="flex justify-end gap-2.5">
+        <button onclick="closeModal('confirm-dialog')" class="px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">Batal</button>
+        <button id="cd-confirm-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       HELPDESKPRO – ENTERPRISE IT SUPPORT MANAGEMENT ENGINE
+       ========================================================================== */
+
+    const DB_KEYS = {
+      SETTINGS: 'hdpro_v1_settings',
+      TICKETS: 'hdpro_v1_tickets',
+      DEVICES: 'hdpro_v1_devices',
+      LOGS: 'hdpro_v1_logs'
+    };
+
+    const SEED_DATA = {
+      settings: {
+        companyName: 'PT Sinergi Nusantara Digital',
+        slaTargets: {
+          Critical: 2, // hours
+          High: 4,
+          Medium: 8,
+          Low: 24
+        },
+        technicians: [
+          { id: 'TECH-1', name: 'Budi Santoso', role: 'Lead IT Support', status: 'Available' },
+          { id: 'TECH-2', name: 'Rina Wijaya', role: 'Network & System Tech', status: 'Busy' },
+          { id: 'TECH-3', name: 'Dimas Pratama', role: 'Desktop & Hardware Tech', status: 'Available' }
+        ]
+      },
+      devices: [
+        { id: 'DEV-1', code: 'PC-FIN-04', type: 'PC Desktop', specs: 'Dell OptiPlex 7010 • Intel Core i7 • 16GB RAM • 512GB SSD', owner: 'Anisa Rahmawati', location: 'Finance • Lt. 2 Meja 04', health: 'Dalam Perbaikan' },
+        { id: 'DEV-2', code: 'LPT-MKT-12', type: 'Laptop', specs: 'Lenovo ThinkPad T14 Gen 3 • Ryzen 7 • 16GB RAM', owner: 'Fajar Nugroho', location: 'Marketing • Lt. 3 Meja 12', health: 'Normal' },
+        { id: 'DEV-3', code: 'PRN-HRD-01', type: 'Printer / Scanner', specs: 'HP LaserJet Pro MFP M428fdw • Network Duplex', owner: 'Shared HRD & Legal', location: 'HRD • Lt. 1 Ruang Cetak', health: 'Perlu Perhatian' },
+        { id: 'DEV-4', code: 'SW-LT2-CORE', type: 'Network / Switch / AP', specs: 'Ubiquiti UniFi Switch 24 PoE + U6-Pro AP', owner: 'IT Infrastructure', location: 'Rack Panel Lt. 2', health: 'Normal' },
+        { id: 'DEV-5', code: 'PC-OPS-09', type: 'PC Desktop', specs: 'HP ProDesk 400 G7 • Core i5 • 8GB RAM • 256GB SSD', owner: 'Hendra Wijaya', location: 'Operasional • Lt. 1 Meja 09', health: 'Normal' },
+        { id: 'DEV-6', code: 'LPT-DIR-01', type: 'Laptop', specs: 'MacBook Pro 14 M3 Pro • 18GB RAM • 512GB SSD', owner: 'Bapak Darmawan', location: 'Direksi • Lt. 4', health: 'Normal' }
+      ],
+      tickets: [
+        {
+          id: 'HD-2026-0108',
+          reporter: 'Anisa Rahmawati',
+          nik: 'EMP-1084',
+          department: 'Finance',
+          location: 'Lt. 2 Meja 04',
+          assetCode: 'PC-FIN-04',
+          category: 'Jaringan / Wi-Fi',
+          priority: 'Critical',
+          title: 'Koneksi LAN terputus total saat proses closing pajak bulanan',
+          description: 'Kabel jaringan sudah terpasang tapi ikon internet tanda silang merah. Tidak bisa akses server aplikasi akuntansi maupun internet.',
+          status: 'In Progress',
+          assignedTo: 'Rina Wijaya',
+          createdAt: '2026-11-25 08:05',
+          slaHours: 2,
+          durationMinutes: 35,
+          rootCauseSolution: '',
+          timeline: [
+            { time: '08:05', author: 'Anisa Rahmawati (Pelapor)', note: 'Tiket laporan gangguan dibuat melalui Portal Karyawan.', type: 'system' },
+            { time: '08:12', author: 'Rina Wijaya', note: 'Tiket diambil alih. Melakukan pengecekan port switch lantai 2 dan fisik kabel patch cord.', type: 'tech' },
+            { time: '08:25', author: 'Rina Wijaya', note: 'Ditemukan klip konektor RJ45 pada wall outlet patah sehingga pin 1 & 2 tidak kontak. Sedang dilakukan re-crimping ulang.', type: 'tech' }
+          ]
+        },
+        {
+          id: 'HD-2026-0107',
+          reporter: 'Dewi Kartika',
+          nik: 'EMP-1120',
+          department: 'HRD',
+          location: 'Lt. 1 Ruang Cetak',
+          assetCode: 'PRN-HRD-01',
+          category: 'Printer / Scanner',
+          priority: 'High',
+          title: 'Printer HP LaserJet HRD status Offline & kertas sering macet',
+          description: 'Dokumen PKWT karyawan baru menumpuk di antrean print dan roller penarik kertas bunyi kasar.',
+          status: 'Open',
+          assignedTo: 'Belum Ditugaskan',
+          createdAt: '2026-11-25 08:20',
+          slaHours: 4,
+          durationMinutes: 0,
+          rootCauseSolution: '',
+          timeline: [
+            { time: '08:20', author: 'Dewi Kartika (Pelapor)', note: 'Tiket laporan gangguan dibuat melalui Portal Karyawan.', type: 'system' }
+          ]
+        },
+        {
+          id: 'HD-2026-0106',
+          reporter: 'Hendra Wijaya',
+          nik: 'EMP-1045',
+          department: 'Operasional',
+          location: 'Lt. 1 Meja 09',
+          assetCode: 'PC-OPS-09',
+          category: 'Hardware / PC',
+          priority: 'Medium',
+          title: 'Komputer sering restart sendiri & kipas berisik saat buka Excel besar',
+          description: 'Sudah terjadi 3 kali sejak kemarin sore. Casing bagian belakang terasa sangat panas.',
+          status: 'Pending',
+          assignedTo: 'Dimas Pratama',
+          createdAt: '2026-11-24 14:30',
+          slaHours: 8,
+          durationMinutes: 50,
+          rootCauseSolution: '',
+          timeline: [
+            { time: '14:30', author: 'Hendra Wijaya (Pelapor)', note: 'Tiket laporan gangguan dibuat.', type: 'system' },
+            { time: '14:48', author: 'Dimas Pratama', note: 'Cek temperatur CPU mencapai 94°C akibat thermal paste kering dan fan heatsink berdebu.', type: 'tech' },
+            { time: '15:15', author: 'Dimas Pratama', note: 'Status diubah ke Pending: Menunggu pengambilan stok thermal paste Arctic MX-4 dari gudang IT.', type: 'tech' }
+          ]
+        },
+        {
+          id: 'HD-2026-0105',
+          reporter: 'Fajar Nugroho',
+          nik: 'EMP-1099',
+          department: 'Marketing',
+          location: 'Lt. 3 Meja 12',
+          assetCode: 'LPT-MKT-12',
+          category: 'Software / Email',
+          priority: 'Medium',
+          title: 'Microsoft Outlook meminta password berulang kali & gagal sinkronisasi',
+          description: 'Setiap kali membuka Outlook muncul pop-up login yang terus berulang meskipun password sudah benar.',
+          status: 'Resolved',
+          assignedTo: 'Budi Santoso',
+          createdAt: '2026-11-25 07:45',
+          slaHours: 8,
+          durationMinutes: 25,
+          rootCauseSolution: 'Cache kredensial Windows Credential Manager korup pasca perubahan password berkala. Dilakukan pembersihan token lama dan re-autentikasi Modern Auth Office 365.',
+          timeline: [
+            { time: '07:45', author: 'Fajar Nugroho (Pelapor)', note: 'Tiket laporan dibuat.', type: 'system' },
+            { time: '07:52', author: 'Budi Santoso', note: 'Remote session via AnyDesk ke LPT-MKT-12 untuk audit Windows Credential Manager.', type: 'tech' },
+            { time: '08:10', author: 'Budi Santoso', note: 'Tiket diselesaikan: Token kredensial lama dibersihkan, Outlook kembali terhubung & sinkronisasi normal.', type: 'resolved' }
+          ]
+        },
+        {
+          id: 'HD-2026-0104',
+          reporter: 'Rizka Amelia',
+          nik: 'EMP-1152',
+          department: 'Gudang',
+          location: 'Warehouse Gate B',
+          assetCode: 'SCN-GDG-02',
+          category: 'Akses / Akun',
+          priority: 'Low',
+          title: 'Permintaan reset password akun ERP WMS & akses modul stok opname',
+          description: 'Akun terkunci karena 3 kali salah input PIN saat shift pagi.',
+          status: 'Resolved',
+          assignedTo: 'Budi Santoso',
+          createdAt: '2026-11-24 10:15',
+          slaHours: 24,
+          durationMinutes: 15,
+          rootCauseSolution: 'Unlock akun pada Active Directory / ERP Admin Console dan pemberian password sementara beserta panduan aktivasi ulang.',
+          timeline: [
+            { time: '10:15', author: 'Rizka Amelia (Pelapor)', note: 'Tiket permintaan bantuan dibuat.', type: 'system' },
+            { time: '10:30', author: 'Budi Santoso', note: 'Akun berhasil di-unlock dan user sudah dapat login normal.', type: 'resolved' }
+          ]
+        }
+      ],
+      logs: [
+        { time: '08:25', actor: 'Rina Wijaya', text: 'Update perbaikan HD-2026-0108: Re-crimping konektor RJ45 wall outlet Finance' },
+        { time: '08:20', actor: 'Dewi Kartika', text: 'Tiket baru HD-2026-0107 (High) masuk dari departemen HRD' },
+        { time: '08:10', actor: 'Budi Santoso', text: 'Menyelesaikan tiket HD-2026-0105 (Outlook Sync LPT-MKT-12)' },
+        { time: '08:05', actor: 'Anisa Rahmawati', text: 'Tiket baru HD-2026-0108 (Critical) dilaporkan dari Finance' }
+      ]
+    };
+
+    let app = {
+      currentPage: 'dashboard',
+      roleMode: 'tech', // 'tech' or 'employee'
+      ticketViewMode: 'table', // 'table' or 'kanban'
+      settings: {},
+      tickets: [],
+      devices: [],
+      logs: [],
+      filters: {
+        search: '',
+        status: 'ALL',
+        priority: 'ALL',
+        department: 'ALL'
+      },
+      deviceSearch: '',
+      reportFilterDept: 'ALL',
+      reportFilterStatus: 'ALL',
+      activeDrawerTicketId: null,
+      selectedPortalCategory: 'Jaringan / Wi-Fi',
+      lastPortalReceipt: null,
+      portalTrackQuery: ''
+    };
+
+    /* ==========================================================================
+       STORAGE & INITIALIZATION
+       ========================================================================== */
+    function initStore() {
+      try {
+        app.settings = JSON.parse(localStorage.getItem(DB_KEYS.SETTINGS)) || structuredClone(SEED_DATA.settings);
+        app.tickets = JSON.parse(localStorage.getItem(DB_KEYS.TICKETS)) || structuredClone(SEED_DATA.tickets);
+        app.devices = JSON.parse(localStorage.getItem(DB_KEYS.DEVICES)) || structuredClone(SEED_DATA.devices);
+        app.logs = JSON.parse(localStorage.getItem(DB_KEYS.LOGS)) || structuredClone(SEED_DATA.logs);
+      } catch (err) {
+        resetDemoData(false);
+      }
+    }
+
+    function persist(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch (e) {
+        notify('Penyimpanan lokal penuh', 'error');
+      }
+    }
+
+    function pushLog(actor, text) {
+      const now = new Date().toTimeString().slice(0, 5);
+      app.logs.unshift({ time: now, actor, text });
+      if (app.logs.length > 25) app.logs.pop();
+      persist(DB_KEYS.LOGS, app.logs);
+    }
+
+    /* ==========================================================================
+       NAVIGATION & ROLE MODE
+       ========================================================================== */
+    const PAGE_HEADERS = {
+      dashboard: { title: 'Dashboard Operasional', subtitle: 'Pemantauan tiket gangguan, performa teknisi, dan kepatuhan SLA perusahaan' },
+      tickets: { title: 'Antrean & Penanganan Tiket', subtitle: 'Kelola tiket masuk, perbarui log perbaikan langkah demi langkah, dan tutup tiket' },
+      devices: { title: 'Direktori Perangkat & Riwayat Servis', subtitle: 'Inventaris perangkat kerja perusahaan beserta rekam jejak perbaikan teknis' },
+      reports: { title: 'Laporan & Evaluasi SLA', subtitle: 'Rekapitulasi penyelesaian gangguan IT dan ekspor laporan resmi CSV / PDF' },
+      portal: { title: 'Portal Laporan Mandiri Karyawan', subtitle: 'Laporkan kendala komputer, jaringan, atau printer dengan cepat tanpa istilah rumit' },
+      settings: { title: 'Pengaturan Sistem & Target SLA', subtitle: 'Konfigurasi batas waktu respon SLA, daftar teknisi IT, dan backup data' }
+    };
+
+    function switchRoleMode(mode) {
+      app.roleMode = mode;
+      const techBtn = document.getElementById('role-btn-tech');
+      const empBtn = document.getElementById('role-btn-emp');
+
+      if (mode === 'tech') {
+        techBtn.className = 'py-1.5 px-2 rounded-lg transition-all text-center bg-cyan-500 text-obsidian font-semibold shadow-xs';
+        empBtn.className = 'py-1.5 px-2 rounded-lg transition-all text-center text-slate-400 hover:text-white';
+        document.getElementById('sidebar-user-name').textContent = 'Budi Santoso';
+        document.getElementById('sidebar-user-role').textContent = 'Lead IT Support';
+        document.getElementById('sidebar-avatar').textContent = 'BS';
+        if (app.currentPage === 'portal') navigate('dashboard');
+        else renderWorkspace();
+      } else {
+        empBtn.className = 'py-1.5 px-2 rounded-lg transition-all text-center bg-blue-600 text-white font-semibold shadow-xs';
+        techBtn.className = 'py-1.5 px-2 rounded-lg transition-all text-center text-slate-400 hover:text-white';
+        document.getElementById('sidebar-user-name').textContent = 'Mode Karyawan';
+        document.getElementById('sidebar-user-role').textContent = 'Self-Service Portal';
+        document.getElementById('sidebar-avatar').textContent = 'KR';
+        navigate('portal');
+      }
+    }
+
+    function navigate(page) {
+      app.currentPage = page;
+      document.querySelectorAll('.nav-link').forEach(el => {
+        const active = el.getAttribute('data-page') === page;
+        if (active) {
+          el.classList.add('bg-cyan-500/15', 'text-cyan-400', 'border', 'border-cyan-500/30');
+          el.classList.remove('text-slate-300', 'hover:bg-navy-800/70', 'hover:text-white');
+        } else {
+          el.classList.remove('bg-cyan-500/15', 'text-cyan-400', 'border', 'border-cyan-500/30');
+          el.classList.add('text-slate-300', 'hover:bg-navy-800/70', 'hover:text-white');
+        }
+      });
+
+      const info = PAGE_HEADERS[page] || PAGE_HEADERS.dashboard;
+      document.getElementById('header-title').textContent = info.title;
+      document.getElementById('header-subtitle').textContent = info.subtitle;
+
+      // Auto-close mobile drawer
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('mobile-backdrop');
+      if (window.innerWidth < 1024 && !sb.classList.contains('-translate-x-full')) {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+
+      renderWorkspace();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('mobile-backdrop').classList.toggle('hidden');
+    }
+
+    function updateBadges() {
+      const activeCount = app.tickets.filter(t => t.status !== 'Resolved').length;
+      const badge = document.getElementById('badge-active-tickets');
+      badge.textContent = activeCount;
+    }
+
+    function renderWorkspace() {
+      updateBadges();
+      const container = document.getElementById('workspace-view');
+      switch (app.currentPage) {
+        case 'dashboard': container.innerHTML = viewDashboard(); break;
+        case 'tickets': container.innerHTML = viewTickets(); break;
+        case 'devices': container.innerHTML = viewDevices(); break;
+        case 'reports': container.innerHTML = viewReports(); break;
+        case 'portal': container.innerHTML = viewEmployeePortal(); break;
+        case 'settings': container.innerHTML = viewSettings(); break;
+      }
+    }
+
+    /* ==========================================================================
+       HELPERS & UI BADGES
+       ========================================================================== */
+    function esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function statusBadge(status) {
+      const styles = {
+        'Open': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+        'In Progress': 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+        'Pending': 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+        'Resolved': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+      };
+      const dots = {
+        'Open': 'bg-amber-400',
+        'In Progress': 'bg-cyan-400',
+        'Pending': 'bg-purple-400',
+        'Resolved': 'bg-emerald-400'
+      };
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${styles[status] || styles.Open}">
+        <span class="w-1.5 h-1.5 rounded-full ${dots[status] || 'bg-slate-400'}"></span>${esc(status)}
+      </span>`;
+    }
+
+    function priorityBadge(priority) {
+      const styles = {
+        'Critical': 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+        'High': 'bg-orange-500/15 text-orange-400 border-orange-500/30',
+        'Medium': 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+        'Low': 'bg-slate-700/50 text-slate-300 border-slate-600/50'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${styles[priority] || styles.Low}">${esc(priority)}</span>`;
+    }
+
+    function notify(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const border = type === 'error' ? 'border-rose-500/50' : type === 'warning' ? 'border-amber-500/50' : 'border-cyan-500/50';
+      const iconColor = type === 'error' ? 'text-rose-400' : type === 'warning' ? 'text-amber-400' : 'text-cyan-400';
+
+      el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl bg-navy-900 border ${border} shadow-2xl backdrop-blur-md text-xs sm:text-sm text-white view-animate`;
+      el.innerHTML = `
+        <svg class="w-5 h-5 ${iconColor} shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span class="flex-1 font-medium">${esc(msg)}</span>
+      `;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function askConfirm(title, message, callback) {
+      document.getElementById('cd-title').textContent = title;
+      document.getElementById('cd-msg').textContent = message;
+      document.getElementById('cd-confirm-btn').onclick = () => {
+        closeModal('confirm-dialog');
+        callback();
+      };
+      openModal('confirm-dialog');
+    }
+
+    /* ==========================================================================
+       1. DASHBOARD OPERASIONAL VIEW
+       ========================================================================== */
+    function viewDashboard() {
+      const total = app.tickets.length;
+      const openCount = app.tickets.filter(t => t.status === 'Open').length;
+      const progressCount = app.tickets.filter(t => t.status === 'In Progress' || t.status === 'Pending').length;
+      const resolvedCount = app.tickets.filter(t => t.status === 'Resolved').length;
+
+      const resolvedWithDur = app.tickets.filter(t => t.status === 'Resolved' && t.durationMinutes > 0);
+      const avgMttr = resolvedWithDur.length
+        ? Math.round(resolvedWithDur.reduce((acc, t) => acc + t.durationMinutes, 0) / resolvedWithDur.length)
+        : 28;
+      const slaRate = total ? Math.round(((total - app.tickets.filter(t => t.priority === 'Critical' && t.status === 'Open').length) / total) * 100) : 100;
+
+      // Category Distribution
+      const categories = ['Jaringan / Wi-Fi', 'Hardware / PC', 'Printer / Scanner', 'Software / Email', 'Akses / Akun'];
+      const catCounts = categories.map(cat => ({
+        name: cat,
+        count: app.tickets.filter(t => t.category === cat).length
+      }));
+      const maxCat = Math.max(...catCounts.map(c => c.count), 1);
+
+      // Weekly Trend
+      const trend = [
+        { label: 'Sen', in: 4, out: 4 },
+        { label: 'Sel', in: 6, out: 5 },
+        { label: 'Rab', in: 3, out: 3 },
+        { label: 'Kam', in: 7, out: 6 },
+        { label: 'Jum', in: 5, out: 5 },
+        { label: 'Sab', in: 2, out: 2 },
+        { label: 'Hari Ini', in: total, out: resolvedCount }
+      ];
+      const maxTrend = Math.max(...trend.map(d => Math.max(d.in, d.out)), 8);
+
+      const urgentTickets = app.tickets.filter(t => t.status !== 'Resolved');
+
+      return `
+        <div class="space-y-6 view-animate">
+          <!-- KPI Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Tiket Masuk</span>
+                <span class="p-2 rounded-xl bg-blue-500/15 text-blue-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+                </span>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-3xl font-bold text-white">${total}</span>
+                <span class="text-xs font-mono text-emerald-400">SLA ${slaRate}%</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">Rata-rata waktu perbaikan (MTTR): <strong class="text-slate-300 font-mono">${avgMttr} mnt</strong></p>
+            </div>
+
+            <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Menunggu Penanganan</span>
+                <span class="p-2 rounded-xl bg-amber-500/15 text-amber-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-3xl font-bold text-amber-400">${openCount}</span>
+                <button onclick="navigate('tickets')" class="text-xs text-cyan-400 hover:underline">Buka Antrean &rarr;</button>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">Tiket baru berstatus <span class="text-amber-400 font-medium">Open</span></p>
+            </div>
+
+            <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Sedang Dikerjakan</span>
+                <span class="p-2 rounded-xl bg-cyan-500/15 text-cyan-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+                </span>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-3xl font-bold text-cyan-400">${progressCount}</span>
+                <span class="text-xs text-slate-400">In Progress / Pending</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">Ditangani aktif oleh tim teknisi lapangan</p>
+            </div>
+
+            <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Selesai (Resolved)</span>
+                <span class="p-2 rounded-xl bg-emerald-500/15 text-emerald-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-3xl font-bold text-emerald-400">${resolvedCount}</span>
+                <button onclick="navigate('reports')" class="text-xs text-cyan-400 hover:underline">Lihat Laporan &rarr;</button>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">Terdokumentasi lengkap dengan Root Cause</p>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Weekly Trend Chart -->
+            <div class="lg:col-span-2 bg-navy-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                <div>
+                  <h3 class="font-bold text-white text-base">Tren Tiket Mingguan (Masuk vs Selesai)</h3>
+                  <p class="text-xs text-slate-400">Volume laporan gangguan dan tingkat penyelesaian harian</p>
+                </div>
+                <div class="flex items-center gap-4 text-xs">
+                  <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-xs bg-blue-500"></span>Masuk</span>
+                  <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-xs bg-cyan-400"></span>Resolved</span>
+                </div>
+              </div>
+
+              <div class="h-52 flex items-end justify-between gap-3 sm:gap-6 pt-6 pb-2 px-2 border-b border-slate-800">
+                ${trend.map(d => {
+                  const hIn = Math.max(12, Math.round((d.in / maxTrend) * 100));
+                  const hOut = Math.max(10, Math.round((d.out / maxTrend) * 100));
+                  return `
+                    <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
+                      <div class="w-full flex items-end justify-center gap-1.5 h-40">
+                        <div style="height:${hIn}%" class="w-3 sm:w-4 bg-blue-600/85 group-hover:bg-blue-500 rounded-t transition-all relative">
+                          <span class="-top-5 left-1/2 -translate-x-1/2 text-[10px] font-mono text-blue-300 opacity-0 group-hover:opacity-100 absolute">${d.in}</span>
+                        </div>
+                        <div style="height:${hOut}%" class="w-3 sm:w-4 bg-cyan-400/85 group-hover:bg-cyan-300 rounded-t transition-all relative">
+                          <span class="-top-5 left-1/2 -translate-x-1/2 text-[10px] font-mono text-cyan-200 opacity-0 group-hover:opacity-100 absolute">${d.out}</span>
+                        </div>
+                      </div>
+                      <span class="text-[11px] font-medium text-slate-400 whitespace-nowrap">${d.label}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Problem Category Breakdown -->
+            <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-white text-base">Distribusi Kategori Gangguan</h3>
+                <p class="text-xs text-slate-400 mb-5">Proporsi jenis kerusakan yang dilaporkan karyawan</p>
+                <div class="space-y-4">
+                  ${catCounts.map(c => {
+                    const pct = Math.round((c.count / maxCat) * 100);
+                    return `
+                      <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                          <span class="text-slate-200 font-medium">${esc(c.name)}</span>
+                          <span class="font-mono text-cyan-400 font-semibold">${c.count} tiket</span>
+                        </div>
+                        <div class="w-full h-2 bg-obsidian rounded-full overflow-hidden">
+                          <div style="width:${Math.max(8, pct)}%" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+              <div class="mt-5 pt-3 border-t border-slate-800/80 text-xs text-slate-400 flex justify-between">
+                <span>Total Aset Terdaftar</span>
+                <span class="font-mono text-white font-semibold">${app.devices.length} Perangkat</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: SLA Priority Queue + Technician Roster & Live Log -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Priority Queue Table -->
+            <div class="lg:col-span-2 bg-navy-900 border border-slate-800 rounded-2xl overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-white text-base">Tiket Aktif &amp; Prioritas Penanganan</h3>
+                  <p class="text-xs text-slate-400">Klik "Tangani" untuk membuka log perbaikan &amp; memperbarui progres</p>
+                </div>
+                <button onclick="navigate('tickets')" class="px-3 py-1.5 rounded-xl bg-navy-800 hover:bg-slate-700 text-xs font-medium text-cyan-400">Semua Tiket</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-navy-950/60">
+                      <th class="py-3 px-4">ID &amp; Pelapor</th>
+                      <th class="py-3 px-4">Keluhan &amp; Perangkat</th>
+                      <th class="py-3 px-4">Prioritas</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/70 text-xs">
+                    ${urgentTickets.length ? urgentTickets.map(t => `
+                      <tr class="hover:bg-navy-800/40 transition-colors">
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                          <span class="font-mono font-bold text-cyan-400">${esc(t.id)}</span>
+                          <div class="font-medium text-white mt-0.5">${esc(t.reporter)}</div>
+                          <div class="text-[11px] text-slate-500">${esc(t.department)} &bull; ${esc(t.location)}</div>
+                        </td>
+                        <td class="py-3.5 px-4 max-w-xs">
+                          <div class="font-medium text-slate-200 line-clamp-1">${esc(t.title)}</div>
+                          <div class="text-[11px] text-slate-400 mt-0.5">Teknisi: <span class="text-slate-300">${esc(t.assignedTo)}</span></div>
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">${priorityBadge(t.priority)}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">${statusBadge(t.status)}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap text-right">
+                          <button onclick="openTicketDrawer('${t.id}')" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-400 border border-cyan-500/30 font-semibold transition-colors">
+                            Tangani
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('') : `
+                      <tr><td colspan="5" class="py-10 text-center text-slate-400">Tidak ada antrean tiket terbuka. Semua layanan berjalan normal!</td></tr>
+                    `}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Technician Status & Activity Feed -->
+            <div class="space-y-6">
+              <!-- Technician On-Duty -->
+              <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5">
+                <h3 class="font-bold text-white text-sm mb-3">Status Teknisi IT On-Duty</h3>
+                <div class="space-y-2.5">
+                  ${app.settings.technicians.map(tech => {
+                    const activeJobs = app.tickets.filter(t => t.assignedTo === tech.name && t.status !== 'Resolved').length;
+                    const isAvail = activeJobs === 0;
+                    return `
+                      <div class="p-3 rounded-xl bg-obsidian/80 border border-slate-800 flex items-center justify-between">
+                        <div>
+                          <p class="text-xs font-semibold text-white">${esc(tech.name)}</p>
+                          <p class="text-[11px] text-slate-400">${esc(tech.role)}</p>
+                        </div>
+                        <div class="text-right">
+                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${isAvail ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">
+                            <span class="w-1.5 h-1.5 rounded-full ${isAvail ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
+                            ${isAvail ? 'Available' : activeJobs + ' Tiket Aktif'}
+                          </span>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Activity Log -->
+              <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5">
+                <h3 class="font-bold text-white text-sm mb-3">Log Aktivitas Terbaru</h3>
+                <div class="space-y-3">
+                  ${app.logs.slice(0, 5).map(l => `
+                    <div class="flex gap-2.5 text-xs">
+                      <span class="font-mono text-[11px] text-cyan-400 shrink-0">${esc(l.time)}</span>
+                      <p class="text-slate-300 leading-snug"><strong class="text-white">${esc(l.actor)}:</strong> ${esc(l.text)}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       2. EMPLOYEE SELF-SERVICE PORTAL VIEW
+       ========================================================================== */
+    function viewEmployeePortal() {
+      const quickCats = [
+        { name: 'Jaringan / Wi-Fi', desc: 'Internet mati, Wi-Fi tidak konek, kabel LAN putus', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>' },
+        { name: 'Hardware / PC', desc: 'Komputer lambat, mati total, monitor/keyboard rusak', icon: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>' },
+        { name: 'Printer / Scanner', desc: 'Printer offline, tinta habis, paper jam, gagal scan', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>' },
+        { name: 'Software / Email', desc: 'Outlook error, aplikasi ERP hang, instalasi software', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>' },
+        { name: 'Akses / Akun', desc: 'Lupa password login, akun terkunci, akses folder shared', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>' }
+      ];
+
+      // Search results for Ticket Tracker
+      const q = app.portalTrackQuery.trim().toLowerCase();
+      const trackedTickets = q
+        ? app.tickets.filter(t => t.id.toLowerCase().includes(q) || t.reporter.toLowerCase().includes(q))
+        : app.tickets.slice(0, 3);
+
+      return `
+        <div class="max-w-5xl mx-auto space-y-6 view-animate">
+          <!-- Welcome Banner -->
+          <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-navy-900 border border-slate-700/80 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span class="px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 text-xs font-semibold">IT Helpdesk Self-Service</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-white mt-2">Ada Kendala Perangkat atau Jaringan Kerja?</h2>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1">Pilih kategori masalah di bawah ini, isi detail singkat, dan tim IT Support kami akan segera merespons ke meja Anda.</p>
+            </div>
+            <div class="bg-obsidian/80 border border-slate-800 rounded-xl p-3.5 text-xs shrink-0">
+              <p class="text-slate-400">Estimasi Respon SLA Aktif:</p>
+              <p class="font-mono text-cyan-400 font-bold text-sm mt-0.5">&lt; 15 Menit (Prioritas High/Critical)</p>
+            </div>
+          </div>
+
+          ${app.lastPortalReceipt ? `
+            <!-- Instant Ticket Receipt Banner -->
+            <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 view-animate">
+              <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <div>
+                  <h4 class="font-bold text-white text-sm sm:text-base">Laporan Berhasil Terkirim ke Antrean IT Support!</h4>
+                  <p class="text-xs text-slate-300 mt-1">Nomor Tiket Anda: <span class="font-mono font-bold text-cyan-400 bg-obsidian px-2 py-0.5 rounded">${esc(app.lastPortalReceipt.id)}</span> &bull; Target SLA: <strong>${app.lastPortalReceipt.slaHours} Jam</strong></p>
+                  <p class="text-xs text-slate-400 mt-1">Simpan nomor tiket di atas untuk memantau perkembangan perbaikan secara real-time.</p>
+                </div>
+              </div>
+              <button onclick="openTicketDrawer('${app.lastPortalReceipt.id}')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian font-semibold text-xs shrink-0">
+                Lihat Progres Tiket
+              </button>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left 2 Columns: Guided Submission Form -->
+            <div class="lg:col-span-2 bg-navy-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+              <div>
+                <h3 class="font-bold text-white text-base">1. Pilih Kategori Masalah</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 mt-3">
+                  ${quickCats.map(cat => {
+                    const selected = app.selectedPortalCategory === cat.name;
+                    return `
+                      <button type="button" onclick="selectPortalCategory('${cat.name}')" class="p-3 rounded-xl border text-left transition-all ${selected ? 'bg-cyan-500/15 border-cyan-400 text-white' : 'bg-obsidian/70 border-slate-800 text-slate-300 hover:border-slate-700'}">
+                        <svg class="w-5 h-5 ${selected ? 'text-cyan-400' : 'text-slate-400'} mb-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${cat.icon}</svg>
+                        <div class="text-xs font-bold">${esc(cat.name)}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5 line-clamp-2">${esc(cat.desc)}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <form onsubmit="submitEmployeePortalTicket(event)" class="space-y-4 pt-3 border-t border-slate-800">
+                <h3 class="font-bold text-white text-base">2. Lengkapi Data Pelapor &amp; Keluhan</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Lengkap Karyawan *</label>
+                    <input type="text" id="emp-name" required placeholder="Masukkan nama Anda" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">NIK / ID Karyawan</label>
+                    <input type="text" id="emp-nik" placeholder="Contoh: EMP-1205" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-cyan-500" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Departemen *</label>
+                    <select id="emp-dept" required class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
+                      <option value="Finance">Finance</option>
+                      <option value="HRD">HRD</option>
+                      <option value="Marketing">Marketing</option>
+                      <option value="Operasional">Operasional</option>
+                      <option value="Gudang">Gudang</option>
+                      <option value="Direksi">Direksi</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Lantai &amp; Nomor Meja *</label>
+                    <input type="text" id="emp-loc" required placeholder="Contoh: Lt. 2 Meja 11" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Stiker Kode PC / Laptop</label>
+                    <input type="text" id="emp-asset" placeholder="Contoh: PC-FIN-04" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-cyan-500" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Dampak ke Pekerjaan *</label>
+                    <select id="emp-priority" required class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500">
+                      <option value="Low">Rendah – Masih bisa bekerja normal</option>
+                      <option value="Medium" selected>Sedang – Menghambat sebagian tugas</option>
+                      <option value="High">Tinggi – Tidak bisa bekerja sama sekali</option>
+                      <option value="Critical">Kritis – Mengganggu satu tim / ruang kerja</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Judul Singkat Masalah *</label>
+                    <input type="text" id="emp-title" required placeholder="Contoh: Wi-Fi kantor tidak bisa terhubung" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1.5">Ceritakan Detail Masalah *</label>
+                  <textarea id="emp-desc" rows="3" required placeholder="Jelaskan apa yang terjadi, kapan mulai bermasalah, atau pesan error di layar..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end">
+                  <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-obsidian font-bold text-sm transition-all shadow-lg shadow-cyan-500/20">
+                    Kirim Laporan Kerusakan
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Right Column: Real-Time Ticket Tracker for Employees -->
+            <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-white text-base">Lacak Status Perbaikan</h3>
+                <p class="text-xs text-slate-400 mt-1 mb-4">Masukkan Nomor Tiket (contoh: HD-2026-0108) atau nama Anda untuk melihat catatan teknisi.</p>
+
+                <div class="relative mb-4">
+                  <input type="text" value="${esc(app.portalTrackQuery)}" oninput="updatePortalTrackQuery(this.value)" placeholder="Ketik ID Tiket atau Nama..." class="w-full pl-3.5 pr-9 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
+                  <svg class="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                </div>
+
+                <div class="space-y-3">
+                  ${trackedTickets.length ? trackedTickets.map(t => {
+                    const latestNote = t.timeline[t.timeline.length - 1];
+                    return `
+                      <div onclick="openTicketDrawer('${t.id}')" class="p-3.5 rounded-xl bg-obsidian/80 border border-slate-800 hover:border-cyan-500/40 cursor-pointer transition-all">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                          <span class="font-mono font-bold text-xs text-cyan-400">${esc(t.id)}</span>
+                          ${statusBadge(t.status)}
+                        </div>
+                        <p class="text-xs font-semibold text-white line-clamp-1">${esc(t.title)}</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Pelapor: ${esc(t.reporter)} (${esc(t.department)})</p>
+                        ${latestNote ? `
+                          <div class="mt-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-300">
+                            <span class="text-cyan-400 font-medium">Update Terakhir:</span> ${esc(latestNote.note)}
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('') : `
+                    <p class="text-xs text-slate-500 text-center py-6">Tiket tidak ditemukan.</p>
+                  `}
+                </div>
+              </div>
+
+              <div class="mt-5 pt-4 border-t border-slate-800 text-[11px] text-slate-400">
+                Butuh bantuan darurat ruang server/direksi? Hubungi Ext. <strong class="text-white font-mono">1099</strong>.
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectPortalCategory(cat) {
+      app.selectedPortalCategory = cat;
+      renderWorkspace();
+    }
+
+    function updatePortalTrackQuery(q) {
+      app.portalTrackQuery = q;
+      renderWorkspace();
+    }
+
+    function submitEmployeePortalTicket(e) {
+      e.preventDefault();
+      const priority = document.getElementById('emp-priority').value;
+      const newTicket = createTicketRecord({
+        reporter: document.getElementById('emp-name').value.trim(),
+        nik: document.getElementById('emp-nik').value.trim() || 'EMP-' + Math.floor(1000 + Math.random() * 9000),
+        department: document.getElementById('emp-dept').value,
+        location: document.getElementById('emp-loc').value.trim(),
+        assetCode: document.getElementById('emp-asset').value.trim().toUpperCase(),
+        category: app.selectedPortalCategory,
+        priority,
+        title: document.getElementById('emp-title').value.trim(),
+        description: document.getElementById('emp-desc').value.trim()
+      });
+
+      app.lastPortalReceipt = newTicket;
+      notify(`Laporan terkirim! Nomor Tiket: ${newTicket.id}`);
+      renderWorkspace();
+    }
+
+    /* ==========================================================================
+       3. TICKET MANAGEMENT & REPAIR WORKSPACE (TABLE + KANBAN + DRAWER)
+       ========================================================================== */
+    function getFilteredTickets() {
+      const { search, status, priority, department } = app.filters;
+      return app.tickets.filter(t => {
+        const s = search.toLowerCase();
+        const matchSearch = !s ||
+          t.id.toLowerCase().includes(s) ||
+          t.reporter.toLowerCase().includes(s) ||
+          t.title.toLowerCase().includes(s) ||
+          (t.assetCode && t.assetCode.toLowerCase().includes(s));
+        const matchStatus = status === 'ALL' || t.status === status;
+        const matchPriority = priority === 'ALL' || t.priority === priority;
+        const matchDept = department === 'ALL' || t.department === department;
+        return matchSearch && matchStatus && matchPriority && matchDept;
+      });
+    }
+
+    function viewTickets() {
+      const { search, status, priority, department } = app.filters;
+      const list = getFilteredTickets();
+
+      return `
+        <div class="space-y-5 view-animate">
+          <!-- Filter & View Switcher Toolbar -->
+          <div class="bg-navy-900 border border-slate-800 rounded-2xl p-4 flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
+            <div class="flex flex-col sm:flex-row flex-wrap gap-2.5 flex-1">
+              <div class="relative flex-1 min-w-[200px]">
+                <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                <input type="text" value="${esc(search)}" oninput="setFilter('search', this.value)" placeholder="Cari ID, pelapor, kode PC, keluhan..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+
+              <select onchange="setFilter('status', this.value)" class="px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+                <option value="ALL" ${status === 'ALL' ? 'selected' : ''}>Semua Status</option>
+                <option value="Open" ${status === 'Open' ? 'selected' : ''}>Open</option>
+                <option value="In Progress" ${status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                <option value="Pending" ${status === 'Pending' ? 'selected' : ''}>Pending</option>
+                <option value="Resolved" ${status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+              </select>
+
+              <select onchange="setFilter('priority', this.value)" class="px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+                <option value="ALL" ${priority === 'ALL' ? 'selected' : ''}>Semua Prioritas</option>
+                <option value="Critical" ${priority === 'Critical' ? 'selected' : ''}>Critical</option>
+                <option value="High" ${priority === 'High' ? 'selected' : ''}>High</option>
+                <option value="Medium" ${priority === 'Medium' ? 'selected' : ''}>Medium</option>
+                <option value="Low" ${priority === 'Low' ? 'selected' : ''}>Low</option>
+              </select>
+
+              <select onchange="setFilter('department', this.value)" class="px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+                <option value="ALL" ${department === 'ALL' ? 'selected' : ''}>Semua Departemen</option>
+                <option value="Finance" ${department === 'Finance' ? 'selected' : ''}>Finance</option>
+                <option value="HRD" ${department === 'HRD' ? 'selected' : ''}>HRD</option>
+                <option value="Marketing" ${department === 'Marketing' ? 'selected' : ''}>Marketing</option>
+                <option value="Operasional" ${department === 'Operasional' ? 'selected' : ''}>Operasional</option>
+                <option value="Gudang" ${department === 'Gudang' ? 'selected' : ''}>Gudang</option>
+                <option value="Direksi" ${department === 'Direksi' ? 'selected' : ''}>Direksi</option>
+              </select>
+            </div>
+
+            <!-- View Mode Toggle -->
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="p-1 rounded-xl bg-obsidian border border-slate-800 flex text-xs">
+                <button onclick="setTicketViewMode('table')" class="px-3 py-1.5 rounded-lg font-medium transition-colors ${app.ticketViewMode === 'table' ? 'bg-navy-800 text-cyan-400' : 'text-slate-400 hover:text-white'}">
+                  Tabel
+                </button>
+                <button onclick="setTicketViewMode('kanban')" class="px-3 py-1.5 rounded-lg font-medium transition-colors ${app.ticketViewMode === 'kanban' ? 'bg-navy-800 text-cyan-400' : 'text-slate-400 hover:text-white'}">
+                  Kanban Board
+                </button>
+              </div>
+            </div>
+          </div>
+
+          ${app.ticketViewMode === 'table' ? renderTicketsTable(list) : renderTicketsKanban(list)}
+        </div>
+      `;
+    }
+
+    function renderTicketsTable(list) {
+      return `
+        <div class="bg-navy-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-navy-950/60">
+                  <th class="py-3.5 px-4">ID &amp; Waktu</th>
+                  <th class="py-3.5 px-4">Pelapor &amp; Lokasi</th>
+                  <th class="py-3.5 px-4">Masalah &amp; Aset</th>
+                  <th class="py-3.5 px-4">Prioritas</th>
+                  <th class="py-3.5 px-4">Teknisi PIC</th>
+                  <th class="py-3.5 px-4">Status</th>
+                  <th class="py-3.5 px-4 text-right">Penanganan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70 text-xs">
+                ${list.length ? list.map(t => `
+                  <tr class="hover:bg-navy-800/35 transition-colors">
+                    <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                      <span class="font-mono font-bold text-cyan-400">${esc(t.id)}</span>
+                      <span class="block text-[11px] text-slate-500 mt-0.5">${esc(t.createdAt)}</span>
+                    </td>
+                    <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                      <div class="font-semibold text-white">${esc(t.reporter)}</div>
+                      <div class="text-[11px] text-slate-400 mt-0.5">${esc(t.department)} &bull; ${esc(t.location)}</div>
+                    </td>
+                    <td class="py-3.5 px-4 align-top max-w-md">
+                      <div class="font-semibold text-slate-100">${esc(t.title)}</div>
+                      <div class="flex items-center gap-2 mt-1">
+                        <span class="px-2 py-0.5 rounded bg-navy-800 text-slate-300 text-[10px]">${esc(t.category)}</span>
+                        ${t.assetCode ? `<span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 font-mono text-[10px] border border-blue-500/20">${esc(t.assetCode)}</span>` : ''}
+                        <span class="text-[11px] text-slate-500">${t.timeline.length} log</span>
+                      </div>
+                    </td>
+                    <td class="py-3.5 px-4 align-top whitespace-nowrap">${priorityBadge(t.priority)}</td>
+                    <td class="py-3.5 px-4 align-top whitespace-nowrap text-slate-300">${esc(t.assignedTo)}</td>
+                    <td class="py-3.5 px-4 align-top whitespace-nowrap">${statusBadge(t.status)}</td>
+                    <td class="py-3.5 px-4 align-top whitespace-nowrap text-right">
+                      <div class="inline-flex items-center gap-1.5">
+                        <button onclick="openTicketDrawer('${t.id}')" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-400 border border-cyan-500/30 font-semibold transition-colors">
+                          Detail &amp; Log
+                        </button>
+                        <button onclick="deleteTicket('${t.id}')" class="p-1.5 rounded-xl bg-navy-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400" title="Hapus Tiket">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') : `
+                  <tr><td colspan="7" class="py-12 text-center text-slate-400">Tidak ada tiket yang cocok dengan kriteria filter.</td></tr>
+                `}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTicketsKanban(list) {
+      const columns = [
+        { key: 'Open', label: 'Open (Baru)', accent: 'border-amber-500/40' },
+        { key: 'In Progress', label: 'In Progress (Dikerjakan)', accent: 'border-cyan-500/40' },
+        { key: 'Pending', label: 'Pending (Menunggu)', accent: 'border-purple-500/40' },
+        { key: 'Resolved', label: 'Resolved (Selesai)', accent: 'border-emerald-500/40' }
+      ];
+
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          ${columns.map(col => {
+            const colTickets = list.filter(t => t.status === col.key);
+            return `
+              <div class="bg-navy-900/70 border border-slate-800 rounded-2xl p-3.5 flex flex-col min-h-[420px]">
+                <div class="flex items-center justify-between pb-3 mb-3 border-b-2 ${col.accent}">
+                  <span class="font-bold text-xs uppercase tracking-wider text-white">${col.label}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-navy-800 text-xs font-mono text-slate-300">${colTickets.length}</span>
+                </div>
+                <div class="space-y-3 flex-1">
+                  ${colTickets.length ? colTickets.map(t => `
+                    <div onclick="openTicketDrawer('${t.id}')" class="p-3.5 rounded-xl bg-navy-900 border border-slate-800 hover:border-cyan-500/50 cursor-pointer transition-all shadow-xs">
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="font-mono font-bold text-[11px] text-cyan-400">${esc(t.id)}</span>
+                        ${priorityBadge(t.priority)}
+                      </div>
+                      <h4 class="text-xs font-semibold text-white leading-snug line-clamp-2">${esc(t.title)}</h4>
+                      <p class="text-[11px] text-slate-400 mt-1.5">${esc(t.reporter)} &bull; ${esc(t.department)}</p>
+                      <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                        <span class="text-slate-500 truncate max-w-[130px]">PIC: ${esc(t.assignedTo)}</span>
+                        <span class="font-mono text-slate-400">${t.timeline.length} log</span>
+                      </div>
+                    </div>
+                  `).join('') : `
+                    <div class="h-32 border border-dashed border-slate-800 rounded-xl flex items-center justify-center text-xs text-slate-500">
+                      Kosong
+                    </div>
+                  `}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function setFilter(key, val) {
+      app.filters[key] = val;
+      renderWorkspace();
+    }
+
+    function setTicketViewMode(mode) {
+      app.ticketViewMode = mode;
+      renderWorkspace();
+    }
+
+    /* ==========================================================================
+       TICKET DETAIL DRAWER & INTERACTIVE REPAIR LOG TIMELINE
+       ========================================================================== */
+    function openTicketDrawer(ticketId) {
+      const t = app.tickets.find(item => item.id === ticketId);
+      if (!t) return;
+      app.activeDrawerTicketId = ticketId;
+
+      document.getElementById('drawer-ticket-id').textContent = t.id;
+      document.getElementById('drawer-ticket-status-badge').innerHTML = statusBadge(t.status);
+      document.getElementById('drawer-ticket-priority-badge').innerHTML = priorityBadge(t.priority);
+
+      const techOptions = ['Belum Ditugaskan', ...app.settings.technicians.map(tech => tech.name)];
+
+      document.getElementById('drawer-body').innerHTML = `
+        <!-- Ticket Overview -->
+        <div>
+          <span class="text-xs font-medium text-cyan-400">${esc(t.category)}</span>
+          <h2 class="text-lg font-bold text-white mt-1 leading-snug">${esc(t.title)}</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-2 bg-obsidian/80 p-3.5 rounded-xl border border-slate-800 leading-relaxed">${esc(t.description)}</p>
+        </div>
+
+        <!-- Metadata Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-navy-950/60 border border-slate-800 text-xs">
+          <div>
+            <span class="text-slate-500 block">Pelapor</span>
+            <strong class="text-white">${esc(t.reporter)}</strong>
+            <span class="block text-[11px] text-slate-400 font-mono">${esc(t.nik || '-')}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Departemen &amp; Lokasi</span>
+            <strong class="text-white">${esc(t.department)}</strong>
+            <span class="block text-[11px] text-slate-400">${esc(t.location)}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Kode Perangkat &amp; SLA</span>
+            <strong class="text-cyan-400 font-mono">${esc(t.assetCode || 'Tidak dicantumkan')}</strong>
+            <span class="block text-[11px] text-slate-400">Target SLA: ${t.slaHours} Jam</span>
+          </div>
+        </div>
+
+        <!-- Technician Assignment & Status Controls -->
+        <div class="p-4 rounded-xl bg-navy-950/60 border border-slate-800 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">Teknisi Penanggung Jawab (PIC)</label>
+              <select onchange="assignTicketTechnician('${t.id}', this.value)" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-500">
+                ${techOptions.map(name => `<option value="${esc(name)}" ${t.assignedTo === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">Status Penanganan</label>
+              <select onchange="changeTicketStatusFromDrawer('${t.id}', this.value)" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-500">
+                <option value="Open" ${t.status === 'Open' ? 'selected' : ''}>Open (Menunggu)</option>
+                <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress (Sedang Diperbaiki)</option>
+                <option value="Pending" ${t.status === 'Pending' ? 'selected' : ''}>Pending (Tunggu Sparepart/User)</option>
+                <option value="Resolved" ${t.status === 'Resolved' ? 'selected' : ''}>Resolved (Selesai Diperbaiki)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Root Cause / Final Solution Form -->
+          <div class="pt-3 border-t border-slate-800">
+            <label class="block text-xs font-semibold text-emerald-400 mb-1.5">Catatan Penyelesaian Akhir (Root Cause &amp; Solusi)</label>
+            <textarea id="drawer-root-cause" rows="2" placeholder="Isi analisis penyebab masalah & solusi perbaikan sebelum menutup tiket..." class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">${esc(t.rootCauseSolution || '')}</textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="text-slate-400">Durasi Kerja (Menit):</span>
+                <input type="number" id="drawer-duration" min="5" max="1440" value="${t.durationMinutes || 30}" class="w-20 px-2.5 py-1 rounded-lg bg-obsidian border border-slate-700 text-white font-mono text-xs" />
+              </div>
+              <button onclick="resolveTicketWithSolution('${t.id}')" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian font-semibold text-xs transition-colors">
+                Simpan Solusi &amp; Tandai Resolved
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Repair Progress Timeline -->
+        <div>
+          <h4 class="font-bold text-white text-sm mb-3">Log &amp; Kronologi Proses Perbaikan</h4>
+
+          <!-- Add New Progress Step Form -->
+          <form onsubmit="appendRepairLog(event, '${t.id}')" class="flex gap-2 mb-5">
+            <input type="text" id="new-repair-note" required placeholder="Catat tindakan teknis (misal: Cek ping gateway, ganti kabel LAN, restart spooler)..." class="flex-1 px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian font-semibold text-xs shrink-0">
+              + Catat Log
+            </button>
+          </form>
+
+          <!-- Timeline Feed -->
+          <div class="space-y-3.5 border-l-2 border-slate-800 ml-2.5 pl-4">
+            ${t.timeline.slice().reverse().map(entry => {
+              const dotClass = entry.type === 'resolved' ? 'bg-emerald-400' : entry.type === 'tech' ? 'bg-cyan-400' : 'bg-slate-500';
+              return `
+                <div class="relative">
+                  <span class="w-2.5 h-2.5 rounded-full ${dotClass} absolute -left-[21px] top-1.5 ring-4 ring-navy-900"></span>
+                  <div class="flex items-center justify-between text-[11px] mb-0.5">
+                    <span class="font-semibold text-white">${esc(entry.author)}</span>
+                    <span class="font-mono text-slate-500">${esc(entry.time)} WIB</span>
+                  </div>
+                  <p class="text-xs text-slate-300 bg-obsidian/60 p-2.5 rounded-lg border border-slate-800/80">${esc(entry.note)}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      const drawer = document.getElementById('ticket-detail-drawer');
+      drawer.classList.remove('hidden');
+      drawer.classList.add('flex');
+    }
+
+    function closeDrawer() {
+      const drawer = document.getElementById('ticket-detail-drawer');
+      drawer.classList.add('hidden');
+      drawer.classList.remove('flex');
+      app.activeDrawerTicketId = null;
+    }
+
+    function assignTicketTechnician(ticketId, techName) {
+      const t = app.tickets.find(item => item.id === ticketId);
+      if (!t) return;
+      t.assignedTo = techName;
+      if (t.status === 'Open' && techName !== 'Belum Ditugaskan') {
+        t.status = 'In Progress';
+      }
+      const now = new Date().toTimeString().slice(0, 5);
+      t.timeline.push({
+        time: now,
+        author: 'Sistem Penugasan',
+        note: `Tiket ditugaskan kepada teknisi: ${techName}.`,
+        type: 'system'
+      });
+      persist(DB_KEYS.TICKETS, app.tickets);
+      pushLog(techName, `Mengambil alih penanganan tiket ${ticketId}`);
+      notify(`Tiket ${ticketId} ditugaskan ke ${techName}`);
+      openTicketDrawer(ticketId);
+      renderWorkspace();
+    }
+
+    function changeTicketStatusFromDrawer(ticketId, newStatus) {
+      const t = app.tickets.find(item => item.id === ticketId);
+      if (!t) return;
+      t.status = newStatus;
+      const now = new Date().toTimeString().slice(0, 5);
+      const actor = t.assignedTo !== 'Belum Ditugaskan' ? t.assignedTo : 'Teknisi IT';
+      t.timeline.push({
+        time: now,
+        author: actor,
+        note: `Status tiket diperbarui menjadi: ${newStatus}.`,
+        type: newStatus === 'Resolved' ? 'resolved' : 'tech'
+      });
+      persist(DB_KEYS.TICKETS, app.tickets);
+      pushLog(actor, `Mengubah status ${ticketId} menjadi ${newStatus}`);
+      notify(`Status ${ticketId} diubah ke ${newStatus}`);
+      openTicketDrawer(ticketId);
+      renderWorkspace();
+    }
+
+    function appendRepairLog(e, ticketId) {
+      e.preventDefault();
+      const input = document.getElementById('new-repair-note');
+      const note = input.value.trim();
+      if (!note) return;
+
+      const t = app.tickets.find(item => item.id === ticketId);
+      if (!t) return;
+
+      const now = new Date().toTimeString().slice(0, 5);
+      const actor = t.assignedTo !== 'Belum Ditugaskan' ? t.assignedTo : 'Budi Santoso';
+      if (t.status === 'Open') t.status = 'In Progress';
+
+      t.timeline.push({
+        time: now,
+        author: actor,
+        note,
+        type: 'tech'
+      });
+      persist(DB_KEYS.TICKETS, app.tickets);
+      pushLog(actor, `Log perbaikan ${ticketId}: ${note.slice(0, 48)}...`);
+      notify('Catatan progres perbaikan ditambahkan');
+      openTicketDrawer(ticketId);
+      renderWorkspace();
+    }
+
+    function resolveTicketWithSolution(ticketId) {
+      const t = app.tickets.find(item => item.id === ticketId);
+      if (!t) return;
+      const sol = document.getElementById('drawer-root-cause').value.trim();
+      const dur = parseInt(document.getElementById('drawer-duration').value, 10) || 30;
+
+      if (!sol) {
+        notify('Harap isi Catatan Penyelesaian (Root Cause & Solusi) terlebih dahulu', 'warning');
+        return;
+      }
+
+      t.rootCauseSolution = sol;
+      t.durationMinutes = dur;
+      t.status = 'Resolved';
+      const now = new Date().toTimeString().slice(0, 5);
+      const actor = t.assignedTo !== 'Belum Ditugaskan' ? t.assignedTo : 'Budi Santoso';
+      t.timeline.push({
+        time: now,
+        author: actor,
+        note: `Tiket diselesaikan (Resolved). Solusi: ${sol}`,
+        type: 'resolved'
+      });
+
+      // Also update linked device health to Normal if found
+      if (t.assetCode) {
+        const dev = app.devices.find(d => d.code.toUpperCase() === t.assetCode.toUpperCase());
+        if (dev) {
+          dev.health = 'Normal';
+          persist(DB_KEYS.DEVICES, app.devices);
+        }
+      }
+
+      persist(DB_KEYS.TICKETS, app.tickets);
+      pushLog(actor, `Menyelesaikan tiket ${ticketId} (${dur} menit)`);
+      notify(`Tiket ${ticketId} berhasil diselesaikan!`);
+      openTicketDrawer(ticketId);
+      renderWorkspace();
+    }
+
+    function deleteTicket(id) {
+      askConfirm('Hapus Tiket Laporan', `Hapus tiket ${id} dari sistem secara permanen?`, () => {
+        app.tickets = app.tickets.filter(t => t.id !== id);
+        persist(DB_KEYS.TICKETS, app.tickets);
+        notify(`Tiket ${id} dihapus`, 'warning');
+        renderWorkspace();
+      });
+    }
+
+    /* ==========================================================================
+       QUICK CREATE TICKET MODAL LOGIC
+       ========================================================================== */
+    function openQuickTicketModal() {
+      document.getElementById('quick-ticket-form').reset();
+      openModal('quick-ticket-modal');
+    }
+
+    function createTicketRecord(data) {
+      const nextNum = 109 + app.tickets.length;
+      const id = `HD-2026-0${nextNum}`;
+      const now = new Date();
+      const createdAt = `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
+      const slaHours = app.settings.slaTargets[data.priority] || 8;
+
+      const ticket = {
+        id,
+        reporter: data.reporter,
+        nik: data.nik || '-',
+        department: data.department,
+        location: data.location,
+        assetCode: data.assetCode || '',
+        category: data.category,
+        priority: data.priority,
+        title: data.title,
+        description: data.description,
+        status: 'Open',
+        assignedTo: 'Belum Ditugaskan',
+        createdAt,
+        slaHours,
+        durationMinutes: 0,
+        rootCauseSolution: '',
+        timeline: [
+          {
+            time: now.toTimeString().slice(0, 5),
+            author: `${data.reporter} (Pelapor)`,
+            note: 'Tiket laporan kerusakan dibuat dan masuk ke antrean IT Helpdesk.',
+            type: 'system'
+          }
+        ]
+      };
+
+      app.tickets.unshift(ticket);
+      persist(DB_KEYS.TICKETS, app.tickets);
+      pushLog(data.reporter, `Membuat tiket baru ${id} (${data.priority}): ${data.title}`);
+      return ticket;
+    }
+
+    function submitQuickTicket(e) {
+      e.preventDefault();
+      const created = createTicketRecord({
+        reporter: document.getElementById('qt-reporter').value.trim(),
+        nik: document.getElementById('qt-nik').value.trim(),
+        department: document.getElementById('qt-dept').value,
+        location: document.getElementById('qt-location').value.trim(),
+        assetCode: document.getElementById('qt-asset').value.trim().toUpperCase(),
+        category: document.getElementById('qt-category').value,
+        priority: document.getElementById('qt-priority').value,
+        title: document.getElementById('qt-title').value.trim(),
+        description: document.getElementById('qt-desc').value.trim()
+      });
+
+      closeModal('quick-ticket-modal');
+      notify(`Tiket baru ${created.id} berhasil dibuat`);
+      renderWorkspace();
+    }
+
+    function handleGlobalSearch(e) {
+      const val = e.target.value;
+      app.filters.search = val;
+      if (app.currentPage !== 'tickets') {
+        navigate('tickets');
+      } else {
+        renderWorkspace();
+      }
+    }
+
+    /* ==========================================================================
+       4. DEVICE DIRECTORY & SERVICE HISTORY VIEW
+       ========================================================================== */
+    function viewDevices() {
+      const q = app.deviceSearch.toLowerCase();
+      const list = app.devices.filter(d =>
+        !q ||
+        d.code.toLowerCase().includes(q) ||
+        d.specs.toLowerCase().includes(q) ||
+        d.owner.toLowerCase().includes(q) ||
+        d.location.toLowerCase().includes(q)
+      );
+
+      return `
+        <div class="space-y-5 view-animate">
+          <div class="bg-navy-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div class="relative flex-1 max-w-md">
+              <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input type="text" value="${esc(app.deviceSearch)}" oninput="updateDeviceSearch(this.value)" placeholder="Cari kode PC/Laptop, pemilik, spesifikasi, lokasi..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <button onclick="openDeviceModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian font-semibold text-xs transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              Tambah Perangkat
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            ${list.length ? list.map(d => {
+              const relatedTickets = app.tickets.filter(t => t.assetCode && t.assetCode.toUpperCase() === d.code.toUpperCase());
+              const healthBadge = d.health === 'Normal'
+                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                : d.health === 'Perlu Perhatian'
+                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                  : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+
+              return `
+                <div class="bg-navy-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between hover:border-slate-700 transition-all">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                      <span class="font-mono font-bold text-sm text-cyan-400">${esc(d.code)}</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${healthBadge}">${esc(d.health)}</span>
+                    </div>
+                    <span class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">${esc(d.type)}</span>
+                    <p class="text-xs sm:text-sm font-semibold text-white mt-1 leading-snug">${esc(d.specs)}</p>
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 space-y-1 text-xs text-slate-400">
+                      <p>Pengguna: <strong class="text-slate-200">${esc(d.owner)}</strong></p>
+                      <p>Lokasi: <span class="text-slate-300">${esc(d.location)}</span></p>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+                    <button onclick="openDeviceHistory('${d.code}')" class="text-xs font-semibold text-cyan-400 hover:underline">
+                      Riwayat Servis (${relatedTickets.length}) &rarr;
+                    </button>
+                    <div class="flex items-center gap-1">
+                      <button onclick="openDeviceModal('${d.id}')" class="p-1.5 rounded-lg bg-navy-800 hover:bg-slate-700 text-slate-300" title="Edit">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                      </button>
+                      <button onclick="deleteDevice('${d.id}')" class="p-1.5 rounded-lg bg-navy-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400" title="Hapus">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('') : `
+              <div class="col-span-full bg-navy-900 border border-slate-800 rounded-2xl p-12 text-center text-sm text-slate-400">
+                Perangkat tidak ditemukan.
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function updateDeviceSearch(val) {
+      app.deviceSearch = val;
+      renderWorkspace();
+    }
+
+    function openDeviceModal(id = null) {
+      const form = document.getElementById('device-form');
+      form.reset();
+      if (id) {
+        const d = app.devices.find(item => item.id === id);
+        if (!d) return;
+        document.getElementById('device-modal-title').textContent = `Edit Perangkat ${d.code}`;
+        document.getElementById('dev-edit-id').value = d.id;
+        document.getElementById('dev-code').value = d.code;
+        document.getElementById('dev-type').value = d.type;
+        document.getElementById('dev-specs').value = d.specs;
+        document.getElementById('dev-owner').value = d.owner;
+        document.getElementById('dev-location').value = d.location;
+        document.getElementById('dev-health').value = d.health;
+      } else {
+        document.getElementById('device-modal-title').textContent = 'Tambah Perangkat IT Baru';
+        document.getElementById('dev-edit-id').value = '';
+      }
+      openModal('device-modal');
+    }
+
+    function saveDevice(e) {
+      e.preventDefault();
+      const id = document.getElementById('dev-edit-id').value;
+      const payload = {
+        code: document.getElementById('dev-code').value.trim().toUpperCase(),
+        type: document.getElementById('dev-type').value,
+        specs: document.getElementById('dev-specs').value.trim(),
+        owner: document.getElementById('dev-owner').value.trim(),
+        location: document.getElementById('dev-location').value.trim(),
+        health: document.getElementById('dev-health').value
+      };
+
+      if (id) {
+        const idx = app.devices.findIndex(d => d.id === id);
+        if (idx !== -1) app.devices[idx] = { ...app.devices[idx], ...payload };
+        notify(`Data perangkat ${payload.code} diperbarui`);
+      } else {
+        app.devices.unshift({ id: 'DEV-' + Date.now().toString().slice(-4), ...payload });
+        notify(`Perangkat ${payload.code} ditambahkan`);
+      }
+
+      persist(DB_KEYS.DEVICES, app.devices);
+      closeModal('device-modal');
+      renderWorkspace();
+    }
+
+    function deleteDevice(id) {
+      askConfirm('Hapus Perangkat', 'Hapus perangkat ini dari direktori aset IT?', () => {
+        app.devices = app.devices.filter(d => d.id !== id);
+        persist(DB_KEYS.DEVICES, app.devices);
+        notify('Perangkat dihapus', 'warning');
+        renderWorkspace();
+      });
+    }
+
+    function openDeviceHistory(code) {
+      const dev = app.devices.find(d => d.code.toUpperCase() === code.toUpperCase());
+      const history = app.tickets.filter(t => t.assetCode && t.assetCode.toUpperCase() === code.toUpperCase());
+
+      document.getElementById('dh-code').textContent = code;
+      document.getElementById('dh-title').textContent = dev ? `${dev.type} • ${dev.owner}` : 'Riwayat Servis Perangkat';
+
+      document.getElementById('dh-body').innerHTML = history.length ? history.map(t => `
+        <div class="p-4 rounded-xl bg-obsidian/80 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono font-bold text-xs text-cyan-400">${esc(t.id)} &bull; ${esc(t.createdAt)}</span>
+            ${statusBadge(t.status)}
+          </div>
+          <h4 class="text-sm font-semibold text-white">${esc(t.title)}</h4>
+          <p class="text-xs text-slate-400">${esc(t.description)}</p>
+          ${t.rootCauseSolution ? `
+            <div class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30 text-xs text-emerald-200">
+              <strong>Solusi Akhir:</strong> ${esc(t.rootCauseSolution)}
+            </div>
+          ` : ''}
+        </div>
+      `).join('') : `
+        <p class="text-sm text-slate-400 text-center py-8">Belum ada catatan laporan kerusakan untuk perangkat ${esc(code)}.</p>
+      `;
+
+      openModal('device-history-modal');
+    }
+
+    /* ==========================================================================
+       5. REPORTS & SLA ANALYTICS VIEW (CSV & PDF EXPORT)
+       ========================================================================== */
+    function viewReports() {
+      const list = app.tickets.filter(t => {
+        const matchDept = app.reportFilterDept === 'ALL' || t.department === app.reportFilterDept;
+        const matchSt = app.reportFilterStatus === 'ALL' || t.status === app.reportFilterStatus;
+        return matchDept && matchSt;
+      });
+
+      return `
+        <div class="space-y-6 view-animate">
+          <!-- Filter & Export Action Bar -->
+          <div class="no-print bg-navy-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div class="flex flex-wrap gap-2.5">
+              <select onchange="setReportFilter('dept', this.value)" class="px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-slate-200">
+                <option value="ALL" ${app.reportFilterDept === 'ALL' ? 'selected' : ''}>Semua Departemen</option>
+                <option value="Finance" ${app.reportFilterDept === 'Finance' ? 'selected' : ''}>Finance</option>
+                <option value="HRD" ${app.reportFilterDept === 'HRD' ? 'selected' : ''}>HRD</option>
+                <option value="Marketing" ${app.reportFilterDept === 'Marketing' ? 'selected' : ''}>Marketing</option>
+                <option value="Operasional" ${app.reportFilterDept === 'Operasional' ? 'selected' : ''}>Operasional</option>
+                <option value="Gudang" ${app.reportFilterDept === 'Gudang' ? 'selected' : ''}>Gudang</option>
+                <option value="Direksi" ${app.reportFilterDept === 'Direksi' ? 'selected' : ''}>Direksi</option>
+              </select>
+
+              <select onchange="setReportFilter('status', this.value)" class="px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-slate-200">
+                <option value="ALL" ${app.reportFilterStatus === 'ALL' ? 'selected' : ''}>Semua Status</option>
+                <option value="Resolved" ${app.reportFilterStatus === 'Resolved' ? 'selected' : ''}>Resolved (Selesai)</option>
+                <option value="In Progress" ${app.reportFilterStatus === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                <option value="Open" ${app.reportFilterStatus === 'Open' ? 'selected' : ''}>Open</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <button onclick="exportHelpdeskCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Export CSV
+              </button>
+              <button onclick="printHelpdeskPDF()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian text-xs font-semibold">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                Cetak Laporan PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Technician Scorecard Summary -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${app.settings.technicians.map(tech => {
+              const handled = app.tickets.filter(t => t.assignedTo === tech.name);
+              const done = handled.filter(t => t.status === 'Resolved').length;
+              return `
+                <div class="print-surface bg-navy-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                  <div>
+                    <h4 class="font-bold text-white text-sm">${esc(tech.name)}</h4>
+                    <p class="text-xs text-slate-400">${esc(tech.role)}</p>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-lg font-bold font-mono text-cyan-400">${done}/${handled.length}</span>
+                    <span class="block text-[11px] text-slate-500">Tiket Selesai</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Official Audit Table -->
+          <div class="print-surface bg-navy-900 border border-slate-800 rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-navy-950/60">
+                    <th class="py-3.5 px-4">ID Tiket &amp; Tanggal</th>
+                    <th class="py-3.5 px-4">Pelapor &amp; Dept</th>
+                    <th class="py-3.5 px-4">Keluhan &amp; Perangkat</th>
+                    <th class="py-3.5 px-4">Teknisi PIC</th>
+                    <th class="py-3.5 px-4">Root Cause &amp; Solusi</th>
+                    <th class="py-3.5 px-4">Durasi</th>
+                    <th class="py-3.5 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/70 text-xs">
+                  ${list.map(t => `
+                    <tr class="hover:bg-navy-800/30">
+                      <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                        <span class="font-mono font-bold text-cyan-400">${esc(t.id)}</span>
+                        <span class="block text-[11px] text-slate-500">${esc(t.createdAt)}</span>
+                      </td>
+                      <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                        <div class="font-semibold text-white">${esc(t.reporter)}</div>
+                        <div class="text-[11px] text-slate-400">${esc(t.department)}</div>
+                      </td>
+                      <td class="py-3.5 px-4 align-top max-w-xs">
+                        <div class="font-medium text-slate-200">${esc(t.title)}</div>
+                        <div class="text-[11px] text-slate-500 font-mono mt-0.5">${esc(t.assetCode || '-')}</div>
+                      </td>
+                      <td class="py-3.5 px-4 align-top whitespace-nowrap text-slate-300">${esc(t.assignedTo)}</td>
+                      <td class="py-3.5 px-4 align-top max-w-sm text-slate-300">
+                        ${t.rootCauseSolution ? esc(t.rootCauseSolution) : '<span class="italic text-slate-500">Dalam proses penanganan</span>'}
+                      </td>
+                      <td class="py-3.5 px-4 align-top whitespace-nowrap font-mono text-slate-300">
+                        ${t.durationMinutes ? t.durationMinutes + ' mnt' : '-'}
+                      </td>
+                      <td class="py-3.5 px-4 align-top whitespace-nowrap">${statusBadge(t.status)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setReportFilter(type, val) {
+      if (type === 'dept') app.reportFilterDept = val;
+      if (type === 'status') app.reportFilterStatus = val;
+      renderWorkspace();
+    }
+
+    function exportHelpdeskCSV() {
+      const headers = ['ID Tiket', 'Waktu Lapor', 'Pelapor', 'NIK', 'Departemen', 'Lokasi', 'Kode Perangkat', 'Kategori', 'Prioritas', 'Judul Keluhan', 'Teknisi PIC', 'Status', 'Durasi (Menit)', 'Solusi Akhir'];
+      const rows = app.tickets.map(t => [
+        t.id, t.createdAt, t.reporter, t.nik, t.department, t.location, t.assetCode, t.category, t.priority, t.title, t.assignedTo, t.status, t.durationMinutes, t.rootCauseSolution
+      ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `HelpdeskPro_Laporan_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      notify('File CSV laporan Helpdesk berhasil diunduh');
+    }
+
+    function printHelpdeskPDF() {
+      document.getElementById('print-org-name').textContent = `${app.settings.companyName} — Divisi IT Support & Infrastructure`;
+      document.getElementById('print-timestamp').textContent = `Dicetak pada: ${new Date().toLocaleString('id-ID')}`;
+      window.print();
+    }
+
+    /* ==========================================================================
+       6. SETTINGS & SLA CONFIGURATION VIEW
+       ========================================================================== */
+    function viewSettings() {
+      const s = app.settings;
+      return `
+        <div class="max-w-3xl mx-auto space-y-6 view-animate">
+          <!-- SLA & Organization Config -->
+          <form onsubmit="saveSlaSettings(event)" class="bg-navy-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+            <div>
+              <h3 class="font-bold text-white text-base">Konfigurasi Perusahaan &amp; Target SLA</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Tentukan batas waktu maksimal penyelesaian (dalam jam) berdasarkan tingkat prioritas.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Perusahaan</label>
+              <input type="text" id="set-org" required value="${esc(s.companyName)}" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-rose-400 mb-1.5">SLA Critical (Jam)</label>
+                <input type="number" id="sla-crit" min="1" max="72" value="${s.slaTargets.Critical}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-orange-400 mb-1.5">SLA High (Jam)</label>
+                <input type="number" id="sla-high" min="1" max="72" value="${s.slaTargets.High}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-blue-400 mb-1.5">SLA Medium (Jam)</label>
+                <input type="number" id="sla-med" min="1" max="72" value="${s.slaTargets.Medium}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1.5">SLA Low (Jam)</label>
+                <input type="number" id="sla-low" min="1" max="168" value="${s.slaTargets.Low}" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-slate-700 text-sm text-white font-mono" />
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 flex justify-end">
+              <button type="submit" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian text-xs font-semibold">Simpan Pengaturan</button>
+            </div>
+          </form>
+
+          <!-- Technician Roster Management -->
+          <div class="bg-navy-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <h3 class="font-bold text-white text-base">Daftar Teknisi IT Support</h3>
+            <form onsubmit="addTechnician(event)" class="flex flex-col sm:flex-row gap-2.5">
+              <input type="text" id="new-tech-name" required placeholder="Nama Teknisi Baru..." class="flex-1 px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
+              <input type="text" id="new-tech-role" required placeholder="Spesialisasi (misal: Network Support)" class="flex-1 px-3.5 py-2 rounded-xl bg-obsidian border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-slate-700 border border-slate-700 text-cyan-400 text-xs font-semibold shrink-0">+ Tambah Teknisi</button>
+            </form>
+
+            <div class="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden">
+              ${s.technicians.map(tech => `
+                <div class="px-4 py-3 bg-obsidian/60 flex items-center justify-between text-xs">
+                  <div>
+                    <strong class="text-white">${esc(tech.name)}</strong>
+                    <span class="text-slate-400 ml-2">&bull; ${esc(tech.role)}</span>
+                  </div>
+                  ${s.technicians.length > 1 ? `
+                    <button onclick="removeTechnician('${tech.id}')" class="text-rose-400 hover:underline">Hapus</button>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Backup & Reset -->
+          <div class="bg-navy-900 border border-slate-800 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-white text-base">Backup &amp; Reset Database</h3>
+              <p class="text-xs text-slate-400">Simpan cadangan file JSON atau kembalikan ke data simulasi awal.</p>
+            </div>
+            <div class="flex gap-2.5">
+              <button onclick="exportJsonBackup()" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-400">Download Backup JSON</button>
+              <button onclick="resetDemoData(true)" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-semibold text-rose-400">Reset Data Demo</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveSlaSettings(e) {
+      e.preventDefault();
+      app.settings.companyName = document.getElementById('set-org').value.trim();
+      app.settings.slaTargets = {
+        Critical: parseInt(document.getElementById('sla-crit').value, 10) || 2,
+        High: parseInt(document.getElementById('sla-high').value, 10) || 4,
+        Medium: parseInt(document.getElementById('sla-med').value, 10) || 8,
+        Low: parseInt(document.getElementById('sla-low').value, 10) || 24
+      };
+      persist(DB_KEYS.SETTINGS, app.settings);
+      notify('Konfigurasi perusahaan & target SLA disimpan');
+    }
+
+    function addTechnician(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-tech-name').value.trim();
+      const role = document.getElementById('new-tech-role').value.trim();
+      app.settings.technicians.push({
+        id: 'TECH-' + Date.now().toString().slice(-3),
+        name,
+        role,
+        status: 'Available'
+      });
+      persist(DB_KEYS.SETTINGS, app.settings);
+      notify(`Teknisi ${name} ditambahkan`);
+      renderWorkspace();
+    }
+
+    function removeTechnician(id) {
+      app.settings.technicians = app.settings.technicians.filter(t => t.id !== id);
+      persist(DB_KEYS.SETTINGS, app.settings);
+      notify('Teknisi dihapus dari daftar', 'warning');
+      renderWorkspace();
+    }
+
+    function exportJsonBackup() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        settings: app.settings,
+        tickets: app.tickets,
+        devices: app.devices
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `HelpdeskPro_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      notify('File backup JSON berhasil diunduh');
+    }
+
+    function resetDemoData(confirmFirst = true) {
+      const run = () => {
+        app.settings = structuredClone(SEED_DATA.settings);
+        app.tickets = structuredClone(SEED_DATA.tickets);
+        app.devices = structuredClone(SEED_DATA.devices);
+        app.logs = structuredClone(SEED_DATA.logs);
+        persist(DB_KEYS.SETTINGS, app.settings);
+        persist(DB_KEYS.TICKETS, app.tickets);
+        persist(DB_KEYS.DEVICES, app.devices);
+        persist(DB_KEYS.LOGS, app.logs);
+        renderWorkspace();
+        notify('Data sistem dikembalikan ke simulasi awal');
+      };
+      if (confirmFirst) {
+        askConfirm('Reset Data Demo', 'Seluruh tiket dan perubahan perangkat akan dikembalikan ke kondisi demo awal. Lanjutkan?', run);
+      } else {
+        run();
+      }
+    }
+
+    /* ==========================================================================
+       CLOCK & BOOTSTRAP
+       ========================================================================== */
+    function tickClock() {
+      const el = document.getElementById('clock-display');
+      if (el) el.textContent = new Date().toTimeString().slice(0, 8) + ' WIB';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initStore();
+      switchRoleMode('tech');
+      navigate('dashboard');
+      tickClock();
+      setInterval(tickClock, 1000);
+    });
+  </script>
+</body>
+</html>
